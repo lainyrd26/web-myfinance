@@ -4,7 +4,37 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FinanzasRD</title>
-<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js">
+// MOBILE SIDEBAR
+function toggleSb(){
+  const sb=document.getElementById('sb');
+  const ov=document.getElementById('overlay');
+  const hm=document.getElementById('ham');
+  const isOpen=sb.classList.toggle('open');
+  ov.classList.toggle('show',isOpen);
+  hm.classList.toggle('active',isOpen);
+  // animate spans
+  const spans=hm.querySelectorAll('span');
+  if(isOpen){spans[0].style.transform='translateY(7px) rotate(45deg)';spans[1].style.opacity='0';spans[2].style.transform='translateY(-7px) rotate(-45deg)';}
+  else{spans[0].style.transform='';spans[1].style.opacity='';spans[2].style.transform='';}
+}
+function closeSb(){
+  const sb=document.getElementById('sb');
+  const ov=document.getElementById('overlay');
+  const hm=document.getElementById('ham');
+  sb.classList.remove('open');
+  ov.classList.remove('show');
+  hm.classList.remove('active');
+  const spans=hm.querySelectorAll('span');
+  spans[0].style.transform='';spans[1].style.opacity='';spans[2].style.transform='';
+}
+// Close sidebar on nav click (mobile)
+document.querySelectorAll('.ni').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    if(window.innerWidth<=780)closeSb();
+  });
+});
+</script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap');
 :root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--bg4:#30363d;--brd:#30363d;--brd2:#484f58;--tx:#e6edf3;--tx2:#8b949e;--tx3:#6e7681;--gn:#2ea043;--gn2:#3fb950;--bl:#388bfd;--bl2:#58a6ff;--am:#d29922;--am2:#e3b341;--rd:#da3633;--rd2:#f85149;--pu:#8957e5;--pu2:#a5a6f6;--tl:#2ea084;--tl2:#39d353;--fn:'DM Sans',system-ui,sans-serif;--mn:'DM Mono',monospace;--r:8px;--r2:12px;--r3:16px;}
@@ -94,7 +124,22 @@ tbody tr:last-child td{border-bottom:none;}tbody tr:hover{background:rgba(255,25
 .dot{width:7px;height:7px;border-radius:50%;background:var(--rd2);display:inline-block;animation:pls 2s infinite;}
 @keyframes pls{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.85)}}
 ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px;}
-@media(max-width:780px){#sb{transform:translateX(-100%)}#mn{margin-left:0}.g2c,.g3c,.gl2,.gl3{grid-template-columns:1fr}}
+#sb{transition:transform .28s cubic-bezier(.4,0,.2,1);}
+@media(max-width:780px){
+  #sb{transform:translateX(-100%)}
+  #sb.open{transform:translateX(0)!important;}
+  #mn{margin-left:0}
+  .g2c,.g3c,.gl2,.gl3{grid-template-columns:1fr}
+  #ham{display:flex!important;}
+}
+#overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;backdrop-filter:blur(2px);}
+#overlay.show{display:block;}
+#ham{display:none;background:none;border:none;cursor:pointer;padding:6px;color:var(--tx);flex-direction:column;gap:5px;margin-right:4px;}
+#ham span{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;transition:all .2s;}
+#ham.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+#ham.open span:nth-child(2){opacity:0;}
+#ham.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+@media(max-width:780px){#ham{display:flex;}}
 </style>
 </head>
 <body>
@@ -126,7 +171,14 @@ tbody tr:last-child td{border-bottom:none;}tbody tr:hover{background:rgba(255,25
 </nav>
 <div id="mn">
   <header id="tb">
-    <div class="tbt" id="tbtit">Dashboard</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button id="ham" onclick="toggleSb()" style="flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:6px;color:var(--tx);" aria-label="Menú">
+        <span style="display:block;width:21px;height:2px;background:currentColor;border-radius:2px;transition:all .25s;"></span>
+        <span style="display:block;width:21px;height:2px;background:currentColor;border-radius:2px;transition:all .25s;"></span>
+        <span style="display:block;width:21px;height:2px;background:currentColor;border-radius:2px;transition:all .25s;"></span>
+      </button>
+      <div class="tbt" id="tbtit">Dashboard</div>
+    </div>
     <div class="fgap">
       <span id="rem-ind" style="display:none"><span class="dot"></span><span style="font-size:12px;color:var(--rd2);margin-left:4px">Pagos próximos</span></span>
       <button class="btn bg2" onclick="exportData()">📤 Exportar</button>
@@ -462,6 +514,7 @@ tbody tr:last-child td{border-bottom:none;}tbody tr:hover{background:rgba(255,25
   </div>
 </div>
 
+<div id="overlay" onclick="closeSb()"></div>
 <input type="file" id="imp-f" accept=".json" style="display:none" onchange="doImport(event)">
 
 <script>
@@ -905,6 +958,36 @@ window.addEventListener('DOMContentLoaded',()=>{
   ['ing-fecha','gas-fecha','pre-fi','prt-fe','grd-fe','pago-fe','mov-fe','maho-fe','cob-fe'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=hoy;});
   if(DB.config.ejsUsr)emailjs.init(DB.config.ejsUsr);
   calcCap();saveDB();rDash();checkReminders(false);
+});
+
+// MOBILE SIDEBAR
+function toggleSb(){
+  const sb=document.getElementById('sb');
+  const ov=document.getElementById('overlay');
+  const hm=document.getElementById('ham');
+  const isOpen=sb.classList.toggle('open');
+  ov.classList.toggle('show',isOpen);
+  hm.classList.toggle('active',isOpen);
+  // animate spans
+  const spans=hm.querySelectorAll('span');
+  if(isOpen){spans[0].style.transform='translateY(7px) rotate(45deg)';spans[1].style.opacity='0';spans[2].style.transform='translateY(-7px) rotate(-45deg)';}
+  else{spans[0].style.transform='';spans[1].style.opacity='';spans[2].style.transform='';}
+}
+function closeSb(){
+  const sb=document.getElementById('sb');
+  const ov=document.getElementById('overlay');
+  const hm=document.getElementById('ham');
+  sb.classList.remove('open');
+  ov.classList.remove('show');
+  hm.classList.remove('active');
+  const spans=hm.querySelectorAll('span');
+  spans[0].style.transform='';spans[1].style.opacity='';spans[2].style.transform='';
+}
+// Close sidebar on nav click (mobile)
+document.querySelectorAll('.ni').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    if(window.innerWidth<=780)closeSb();
+  });
 });
 </script>
 </body>
