@@ -4,75 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FinanzasRD</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
-
-// --- CONFIGURACIÓN DE SUPABASE ---
-// Sustituye estos valores con los de tu Dashboard (Settings > API)
-const SB_URL = 'https://mdkbbvsvqhgelmzkrpdx.supabase.co'; 
-const SB_KEY = 'sb_publishable_uqbpuXK3R95cjbMgUVoLVw_UG_GTW-s';
-const _supabase = supabase.createClient(SB_URL, SB_KEY);
-
-// --- LÓGICA DE CONEXIÓN ACTUALIZADA ---
-s
-// 1. Función para CARGAR datos de la nube al iniciar
-async function loadFromCloud() {
-    console.log("Sincronizando con Supabase...");
-    const { data, error } = await _supabase
-        .from('ingresos')
-        .select('*')
-        .order('fecha', { ascending: false });
-
-    if (error) {
-        console.error("Error al cargar:", error.message);
-    } else {
-        // Mapeamos los datos a tu estructura local (asumiendo que usas un array 'ingresos')
-        window.ingresos = data || [];
-        renderIngresos(); // Tu función que dibuja la tabla
-        updateStats();    // Tu función que actualiza los totales
-    }
-}
-
-// 2. Función para GUARDAR (reemplaza tu antigua función addIngreso)
-async function addIngreso() {
-    const f = document.getElementById('ing-fecha').value;
-    const m = parseFloat(document.getElementById('ing-monto').value);
-    const t = document.getElementById('ing-tipo').value;
-    const d = document.getElementById('ing-desc').value;
-    const dest = document.getElementById('ing-dest').value;
-
-    if (!f || !m) return alert("Fecha y Monto son obligatorios");
-
-    const nuevoIngreso = { 
-        fecha: f, 
-        monto: m, 
-        tipo: t, 
-        descripcion: d, 
-        destino: dest 
-    };
-
-    // Enviamos a Supabase
-    const { error } = await _supabase
-        .from('ingresos')
-        .insert([nuevoIngreso]);
-
-    if (error) {
-        alert("Error al guardar en la nube: " + error.message);
-    } else {
-        alert("¡Guardado en Supabase con éxito!");
-        loadFromCloud(); // Recargamos para ver los cambios
-        
-        // Limpiar formulario
-        document.getElementById('ing-monto').value = '';
-        document.getElementById('ing-desc').value = '';
-    }
-}
-
-// 3. Ejecutar carga al abrir la página
-document.addEventListener('DOMContentLoaded', loadFromCloud);
-
-
-
-
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js">
 // MOBILE SIDEBAR
 function toggleSb(){
   const sb=document.getElementById('sb');
@@ -585,7 +517,60 @@ tbody tr:last-child td{border-bottom:none;}tbody tr:hover{background:rgba(255,25
 <div id="overlay" onclick="closeSb()"></div>
 <input type="file" id="imp-f" accept=".json" style="display:none" onchange="doImport(event)">
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+  // --- CONFIGURACIÓN ---
+const SB_URL = 'https://uvookytbkctpljnzkijw.supabase.co'; // Tu URL de Supabase
+const SB_KEY = 'sb_publishable_uguAhBKeFTX8erR57z02Uw_HeIUn1sX';               // Tu llave pública
+
+const _supabase = supabase.createClient(SB_URL, SB_KEY);
+
+// --- LÓGICA DE SINCRONIZACIÓN ---
+
+// Esta función carga TODO desde Supabase y reemplaza los datos locales
+async function syncData() {
+    console.log("Sincronizando con la nube...");
+    
+    // Traemos ingresos, gastos y préstamos en paralelo
+    const [ing, gas, pre] = await Promise.all([
+        _supabase.from('ingresos').select('*'),
+        _supabase.from('gastos').select('*'),
+        _supabase.from('prestamos').select('*')
+    ]);
+
+    if (!ing.error) window.ingresos = ing.data;
+    if (!gas.error) window.gastos = gas.data;
+    if (!pre.error) window.prestamos = pre.data;
+
+    // Actualizar la interfaz con los datos nuevos
+    renderDashboard();
+    renderIngresos();
+    renderGastos();
+    updateStats();
+}
+
+// Modificación de tu función de guardado (Ejemplo para Ingresos)
+async function addIngreso() {
+    const f = document.getElementById('ing-fecha').value;
+    const m = parseFloat(document.getElementById('ing-monto').value);
+    
+    if(!f || !m) return alert("Llena los campos");
+
+    const nuevo = { fecha: f, monto: m, tipo: document.getElementById('ing-tipo').value };
+
+    // GUARDAR EN LA NUBE
+    const { error } = await _supabase.from('ingresos').insert([nuevo]);
+
+    if (error) {
+        alert("Error al sincronizar: " + error.message);
+    } else {
+        // Si se guardó en la nube, refrescamos todo
+        syncData();
+    }
+}
+
+// Cargar al iniciar la página
+document.addEventListener('DOMContentLoaded', syncData);
 const DBK='finanzasrd_v2';
 let DB=loadDB();
 function loadDB(){try{const r=localStorage.getItem(DBK);if(r)return JSON.parse(r);}catch(e){}
